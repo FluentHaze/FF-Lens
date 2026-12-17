@@ -19,17 +19,22 @@ function App() {
     [manual, setManual] = useState(""),
     [page, setPage] = useState({ title: "当前页面", url: "" }),
     [theme, setTheme] = useState("system"),
+    [connection, setConnection] = useState<
+      "connecting" | "ready" | "unavailable"
+    >("connecting"),
     [settings, setSettings] = useState(false),
     [help, setHelp] = useState(false);
   const port = useRef<chrome.runtime.Port | undefined>(undefined);
   const tabId = useRef<number | undefined>(undefined),
-    generation = useRef(0);
+    generation = useRef(0),
+    pickButton = useRef<HTMLButtonElement>(null);
   async function connect() {
     const run = ++generation.current;
     port.current?.disconnect();
     port.current = undefined;
     tabId.current = undefined;
     setError("");
+    setConnection("connecting");
     setPicking(false);
     setScanning(false);
     setSnapshot(undefined);
@@ -67,10 +72,14 @@ function App() {
           name: "ff-lens-panel",
         });
         setSnapshot(response?.snapshot);
+        setConnection("ready");
         return id;
       }
     } catch (e) {
-      if (run === generation.current) setError(pageConnectionError(e));
+      if (run === generation.current) {
+        setConnection("unavailable");
+        setError(pageConnectionError(e));
+      }
     }
   }
   async function command(command: Command) {
@@ -95,6 +104,7 @@ function App() {
     } catch (e) {
       if (run !== generation.current) return false;
       tabId.current = undefined;
+      setConnection("unavailable");
       setError(pageConnectionError(e));
       setPicking(false);
       setScanning(false);
@@ -105,23 +115,33 @@ function App() {
     setSnapshot(undefined);
     setPicking(false);
     if (tabId.current !== undefined) void command("CLEAR");
+    pickButton.current?.focus();
   }
   useEffect(() => {
     function escape(event: KeyboardEvent) {
-      if (event.key === "Escape" && (picking || snapshot)) {
+      if (event.defaultPrevented || event.key !== "Escape") return;
+      if (picking) {
+        event.preventDefault();
+        setPicking(false);
+        void command("STOP");
+      } else if (snapshot && !settings && !manual) {
         event.preventDefault();
         clearSelection();
       }
     }
     window.addEventListener("keydown", escape);
     return () => window.removeEventListener("keydown", escape);
-  }, [picking, snapshot]);
+  }, [picking, snapshot, settings, manual]);
   useEffect(() => {
     void connect();
     if (!hasExtension) return;
     chrome.storage.local
       .get("theme")
-      .then((v) => setTheme(typeof v.theme === "string" ? v.theme : "system"));
+      .then((v) => {
+        if (v.theme === "system" || v.theme === "dark" || v.theme === "light")
+          setTheme(v.theme);
+      })
+      .catch(() => {});
     const listener = (event: Event, sender: chrome.runtime.MessageSender) => {
       if (
         event.source === "ff-lens" &&
@@ -139,6 +159,7 @@ function App() {
       if (event.source !== "ff-lens" || sender.tab?.id !== tabId.current)
         return;
       if (event.kind === "selected") {
+        setTab("element");
         setSnapshot(event.snapshot);
         setPicking(false);
       }
@@ -168,6 +189,7 @@ function App() {
         setScan(undefined);
         setPicking(false);
         setScanning(false);
+        setConnection("unavailable");
         setError("页面正在导航，加载完成后请重新连接");
       }
     };
@@ -183,7 +205,6 @@ function App() {
   }, []);
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-    if (hasExtension) void chrome.storage.local.set({ theme });
   }, [theme]);
   useEffect(() => {
     if (!notice) return;
@@ -193,13 +214,19 @@ function App() {
   async function copy(value: string) {
     try {
       await navigator.clipboard.writeText(value);
+      setManual("");
       setNotice("已复制到剪贴板");
       return true;
     } catch {
       setManual(value);
-      setError("剪贴板不可用，请在下方文本框中手动复制");
+      setNotice("");
       return false;
     }
+  }
+  function changeTheme(next: string) {
+    setTheme(next);
+    if (hasExtension)
+      void chrome.storage.local.set({ theme: next }).catch(() => {});
   }
   function download(value: string, extension: string) {
     const url = URL.createObjectURL(
@@ -215,30 +242,13 @@ function App() {
   }
   return (
     <>
-      <header>
-        <div className="brand">
-          <img className="logo" src="/logo.svg" width="44" height="44" alt="" />
-          <div>
-            <h1>FF Lens</h1>
-            <small>页面样式检查器</small>
-          </div>
-        </div>
-        <button
-          className="icon-button"
-          aria-label="设置"
-          aria-expanded={settings}
-          onClick={() => setSettings(!settings)}
-        >
-          <Icon name="settings" size={20} />
-        </button>
-      </header>
       <main>
         <section className="page">
           <span className="page-icon">
             <Icon name="globe" size={19} />
           </span>
           <div className="page-info">
-            <h2 title={page.title}>{page.title}</h2>
+            <h1 title={page.title}>{page.title}</h1>
             <small>
               {(() => {
                 try {
@@ -249,21 +259,49 @@ function App() {
               })()}
             </small>
           </div>
-          <button
-            className="icon-button reconnect"
-            aria-label="重新连接"
-            title="重新连接页面"
-            onClick={() => void connect()}
+          <span
+            className="connection-state"
+            data-state={connection}
+            role="status"
           >
-            <Icon name="refresh" size={17} />
-          </button>
+            <i />
+            {connection === "connecting"
+              ? "连接中"
+              : connection === "ready"
+                ? "已连接"
+                : "未连接"}
+          </span>
+          <div className="page-actions">
+            <button
+              className="icon-button"
+              aria-label="重新连接"
+              title="重新连接页面"
+              disabled={connection === "connecting"}
+              onClick={() => void connect()}
+            >
+              <Icon name="refresh" size={16} />
+            </button>
+            <button
+              className="icon-button"
+              aria-label="设置"
+              title="偏好设置"
+              aria-expanded={settings}
+              aria-controls={settings ? "panel-settings" : undefined}
+              onClick={() => setSettings(!settings)}
+            >
+              <Icon name="settings" size={16} />
+            </button>
+          </div>
         </section>
         {settings && (
-          <section className="card settings-panel">
+          <section id="panel-settings" className="card settings-panel">
             <h3>偏好设置</h3>
             <label>
               界面主题{" "}
-              <select value={theme} onChange={(e) => setTheme(e.target.value)}>
+              <select
+                value={theme}
+                onChange={(e) => changeTheme(e.target.value)}
+              >
                 <option value="system">跟随系统</option>
                 <option value="dark">深色</option>
                 <option value="light">浅色</option>
@@ -273,7 +311,10 @@ function App() {
         )}
         <div className="picker-toolbar">
           <button
+            ref={pickButton}
             className={"pick " + (picking ? "active" : "")}
+            disabled={connection === "connecting"}
+            aria-pressed={picking}
             onClick={async () => {
               if (picking) {
                 await command("STOP");
@@ -284,28 +325,29 @@ function App() {
               }
             }}
           >
-            <Icon name="target" size={21} />{" "}
+            <Icon name="target" size={17} />{" "}
             {picking
               ? "正在拾取 · 点击退出"
               : snapshot
-                ? "重新选择元素"
+                ? "重新拾取"
                 : "选择页面元素"}
-            {!snapshot && <Icon name="chevron" size={17} />}
+            {!snapshot && !picking && <Icon name="chevron" size={15} />}
           </button>
-          {(snapshot || picking) && (
+          {snapshot && !picking && (
             <button
               className="cancel-selection"
               onClick={clearSelection}
-              title="取消选择（Esc）"
+              aria-label="清除选中元素"
+              title="清除选中元素（Esc）"
             >
               <Icon name="close" />
-              取消 <kbd>Esc</kbd>
+              清除 <kbd>Esc</kbd>
             </button>
           )}
         </div>
         {picking && (
           <p role="status" className="hint">
-            移动鼠标查看高亮，点击固定选择，Esc 退出。
+            移到网页上预览高亮，点击锁定元素。按 Esc 停止拾取。
           </p>
         )}
         {error && (
@@ -314,15 +356,20 @@ function App() {
           </div>
         )}
         {manual && (
-          <label>
-            手动复制
+          <section className="manual-copy card" aria-label="手动复制">
+            <h3>剪贴板不可用</h3>
+            <label htmlFor="manual-copy">
+              文本已选中，可用系统快捷键复制。
+            </label>
             <textarea
+              id="manual-copy"
+              autoFocus
               readOnly
               value={manual}
               onFocus={(e) => e.target.select()}
             />
             <button onClick={() => setManual("")}>关闭</button>
-          </label>
+          </section>
         )}
         <nav aria-label="检查内容">
           <button
@@ -339,54 +386,38 @@ function App() {
             onClick={() => setTab("resources")}
           >
             <Icon name="layers" size={17} />
-            页面资源{scan && <b>{scan.colors.length}</b>}
+            页面资源{scan && <b title="颜色数量">{scan.colors.length}</b>}
           </button>
         </nav>
         {tab === "element" ? (
           snapshot ? (
-            <ElementDetails
-              snapshot={snapshot}
-              command={command}
-              copy={copy}
-              onClear={clearSelection}
-            />
+            <ElementDetails snapshot={snapshot} command={command} copy={copy} />
           ) : (
-            <section className="empty">
-              <div className="crosshair">
-                <Icon name="target" size={42} />
-                <span className="sample-tag">button</span>
+            <section className="empty" aria-labelledby="empty-title">
+              <div className="empty-figure" aria-hidden="true">
+                <span className="empty-outline">
+                  <Icon name="target" size={24} />
+                </span>
+                <code>&lt;element&gt;</code>
               </div>
-              <h2>选中它，读懂它。</h2>
+              <h2 id="empty-title">
+                {picking ? "移到网页上拾取" : "尚未选中元素"}
+              </h2>
               <p>
-                选择页面上的任意元素，
-                <br />
-                查看它的字体、颜色与布局。
+                {picking
+                  ? "点击高亮区域，即可查看该元素的样式。"
+                  : "拾取元素后，可查看盒模型、字体和配色，也能复制 CSS。"}
               </p>
-              <div className="steps">
-                <span>
-                  <Icon name="target" />
-                  悬停高亮
-                </span>
-                <span>
-                  <Icon name="layers" />
-                  查看样式
-                </span>
-                <span>
-                  <Icon name="code" />
-                  复制代码
-                </span>
-              </div>
             </section>
           )
         ) : (
           <>
-            <section className="card">
+            <section className="card resource-intro">
               <h3>
                 页面视觉资源 <Icon name="layers" />
               </h3>
               <p className="hint">
-                扫描参与布局的元素，最多 5,000 个。结果为当前 DOM
-                快照，页面变化后请重新扫描。
+                提取当前页面的配色、字体和字号，最多扫描 5,000 个元素。
               </p>
               <button
                 className="primary"

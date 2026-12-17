@@ -104,21 +104,32 @@ test("选中后仍监听 Esc，取消后释放交互监听并清除所选元素"
   assert.equal(listeners.get("click")?.size, 0);
   assert.equal(listeners.get("keydown")?.size, 1);
   assert.ok(events.some((event) => event.kind === "selected"));
-  for (const key of listeners.get("keydown") ?? [])
-    key({
-      key: "Escape",
-      preventDefault: () => {},
-      stopImmediatePropagation: () => {},
+  const escape = () => {
+    for (const key of listeners.get("keydown") ?? [])
+      key({
+        key: "Escape",
+        preventDefault: () => {},
+        stopImmediatePropagation: () => {},
+      });
+  };
+  const readSelected = () => {
+    let selected: { id: string } | undefined;
+    receive?.({ source: "ff-lens", command: "PING" }, {}, (value) => {
+      selected = (value as { snapshot?: { id: string } }).snapshot;
     });
+    return selected;
+  };
+  command("PICK");
+  escape();
+  assert.equal(events.at(-1)?.kind, "stopped");
+  assert.equal(listeners.get("pointerdown")?.size, 0);
+  assert.equal(readSelected()?.id, "target");
+  escape();
   assert.equal(events.at(-1)?.kind, "cleared");
   assert.equal(listeners.get("keydown")?.size, 0);
   assert.equal(listeners.get("pointerdown")?.size, 0);
   assert.equal(box.hidden, true);
-  let selected: unknown;
-  receive?.({ source: "ff-lens", command: "PING" }, {}, (value) => {
-    selected = (value as { snapshot?: unknown }).snapshot;
-  });
-  assert.equal(selected, undefined);
+  assert.equal(readSelected(), undefined);
   command("PICK");
   command("CLEAR");
   assert.equal(listeners.get("click")?.size, 0);

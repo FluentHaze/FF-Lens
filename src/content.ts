@@ -130,7 +130,8 @@ if (!(globalThis as typeof globalThis & { __ffLens?: boolean }).__ffLens) {
     if (e.key === "Escape" && (picking || selected)) {
       e.preventDefault();
       e.stopImmediatePropagation();
-      clearSelection();
+      if (picking) stop();
+      else clearSelection();
     }
   }
   function clearSelection() {

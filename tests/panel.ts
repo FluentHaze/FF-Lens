@@ -37,6 +37,20 @@ Object.defineProperty(globalThis, "chrome", {
       connect: () => ({ disconnect: () => {} }),
       sendMessage: async (_id: number, message: Request) => {
         if (message.command === "PING") return { ok: true, snapshot };
+        if (message.command === "SCAN") {
+          send({
+            source: "ff-lens",
+            kind: "scan",
+            scan: {
+              colors: [{ value: "#414fac", count: 8 }],
+              fonts: [{ value: "system-ui", count: 6 }],
+              fontSizes: [{ value: "14px", count: 3 }],
+              fontWeights: [{ value: "600", count: 2 }],
+              visited: 10,
+              partial: false,
+            },
+          });
+        }
         if (message.command === "CLEAR") {
           snapshot = undefined;
           send({ source: "ff-lens", kind: "cleared" });
