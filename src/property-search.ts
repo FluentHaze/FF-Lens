@@ -1,4 +1,4 @@
-import { colorHex } from "./utils.ts";
+import { cssColorsToHex } from "./utils.ts";
 
 export function matchesProperty(
   query: string,
@@ -6,12 +6,30 @@ export function matchesProperty(
   name: string,
   value: string,
 ) {
-  const haystack = [group, name, name.replaceAll("-", " "), value];
-  if (name.includes("color")) haystack.push(colorHex(value));
-  const text = haystack.join(" ").toLowerCase();
+  // Reuse the exporter's tokenizer so gradients, borders and shadows are
+  // searchable by color without mistaking quoted strings or URLs for colors.
+  const text = [
+    group,
+    name,
+    name.replaceAll("-", " "),
+    value,
+    cssColorsToHex(value),
+  ]
+    .join(" ")
+    .toLowerCase();
   return query
     .trim()
     .toLowerCase()
     .split(/\s+/)
-    .every((part) => text.includes(part));
+    .every((part) => {
+      if (/^#(?:[\da-f]{3}|[\da-f]{4})$/.test(part)) {
+        const expanded =
+          "#" + [...part.slice(1)].map((digit) => digit.repeat(2)).join("");
+        return (
+          text.includes(expanded) ||
+          new RegExp(`${part}(?![\\da-f])`).test(text)
+        );
+      }
+      return text.includes(part);
+    });
 }
