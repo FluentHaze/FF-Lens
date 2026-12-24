@@ -34,7 +34,7 @@ export function cssSnapshot(
     .join("\n")}\n}`;
 }
 
-function cssColorsToHex(value: string): string {
+export function cssColorsToHex(value: string): string {
   // Skip strings and URLs so font names, content and image addresses stay intact.
   return value.replace(
     /"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\burl\((?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\\.|[^)"'\\])*\)|\brgba?\([^()]*\)/gi,
