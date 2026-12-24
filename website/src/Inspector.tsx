@@ -5,6 +5,7 @@ import {
   Copy,
   MousePointer2,
   ScanSearch,
+  Ruler,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -77,7 +78,7 @@ export default function Inspector() {
           <i />
           <i />
         </span>
-        <ScanSearch size={16} /> 交互演示 · 点击画面中的文字或按钮
+        <ScanSearch size={16} /> 点击文字或按钮，体验 FF Lens
       </div>
       <div className="workspace">
         <div className="scene">
@@ -103,9 +104,17 @@ export default function Inspector() {
           ))}
         </div>
         <div className="inspector">
-          <div className="flex items-center gap-2 font-semibold">
+          <div className="flex flex-wrap items-center gap-2 font-semibold">
             <img width="21" height="21" src="./logo.svg" alt="" />
             FF Lens <span className="selector">.{selected.name}</span>
+          </div>
+          <div className="inspector-metrics">
+            <span>
+              <Ruler size={12} className="inline" /> <b>选中元素</b>
+            </span>
+            <span>
+              属性 <b>{Object.keys(selected.rules).length}</b>
+            </span>
           </div>
           <Tabs defaultValue="CSS" onValueChange={() => setStatus("")}>
             <TabsList aria-label="代码格式" className="w-full">

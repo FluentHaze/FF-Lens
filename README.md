@@ -142,10 +142,22 @@ FF Lens 不使用远程脚本、统计服务或账号系统，不读取输入框
 
 ## 许可证
 
-[MIT](LICENSE)
+[MIT](LICENSE)。官网内嵌的 React Bits 动效组件保留原作者的 [MIT + Commons Clause 许可](website/public/react-bits-license.txt)，仅作为官网的一部分使用。
 
 ## 维护官网
 
-官网是独立的 React、shadcn/ui 和 Tailwind CSS 子项目。在 `website` 目录运行 `pnpm install --frozen-lockfile`、`pnpm run dev`。执行 `pnpm run build` 后发布 `website/dist`，相对资源路径支持部署至 GitHub Pages 项目目录。首次测试先运行 `pnpm exec playwright-core install chromium --no-shell`，再运行 `pnpm test` 检查构建后的演示、下载与主题。
+官网是独立的 React、shadcn/ui、Tailwind CSS 子项目，内嵌 React Bits Magnet / SpotlightCard 动效（见 [来源说明](website/src/bits/README.md)）。使用 Node.js 24 与 pnpm 8.10.5，在 `website` 目录运行以下命令：
+
+```sh
+pnpm install --frozen-lockfile
+pnpm run dev
+pnpm build
+pnpm exec playwright-core install chromium
+pnpm test
+```
+
+测试包括交互式 CSS / Tailwind 演示、下载 ZIP 完整性、主题、9 种屏幕宽度、触摸、减少动态效果和 `/FF-Lens/` 相对资源路径。
+
+[GitHub Pages 工作流](.github/workflows/pages.yml) 在 push 到 `main` 后安装依赖、构建并运行浏览器测试，通过后发布 `website/dist`。仓库 Pages 来源需设为 GitHub Actions；已有的 `gh-pages` 分支不再需要手动更新。
 
 官网提供仓库中已有的 v1.2.2 安装包，不包含后续主分支改动。发布新版本时同步更新 `website/public/downloads`、页面版本及下载测试。
