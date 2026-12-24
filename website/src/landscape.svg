@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 410" preserveAspectRatio="xMaxYMax slice">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#bdbef2"/><stop offset=".56" stop-color="#f8dfdd"/><stop offset="1" stop-color="#f7ba94"/></linearGradient>
+    <linearGradient id="sun" x2="0" y2="1"><stop stop-color="#fffbe8"/><stop offset="1" stop-color="#ffd4a1"/></linearGradient>
+    <linearGradient id="ridge" x2="0" y2="1"><stop stop-color="#777bc7"/><stop offset="1" stop-color="#dfb9cb"/></linearGradient>
+    <linearGradient id="river" x2="1" y2=".3"><stop stop-color="#a4acce"/><stop offset=".55" stop-color="#f7d4bd"/><stop offset="1" stop-color="#9dacc7"/></linearGradient>
+    <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".48" numOctaves="3" stitchTiles="stitch"/></filter>
+  </defs>
+  <rect width="760" height="410" fill="url(#sky)"/>
+  <circle cx="602" cy="135" r="75" fill="url(#sun)"/>
+  <path d="M295 211L365 180 375 182 432 152 457 159 510 147 533 153 560 142 607 162 693 126 760 131V340H0V203Z" fill="#e2bfd2"/>
+  <path d="M215 230L352 210 401 193 417 197 443 186 461 190 522 166 552 176 599 178 647 151 665 152 731 121 760 130V325H0V244Z" fill="#b2a6da"/>
+  <path d="M0 218L60 224 125 241 177 236 216 248 345 253 442 213 459 215 497 198 534 207 563 193 621 188 683 158 711 161 760 139V324H0Z" fill="url(#ridge)"/>
+  <path d="M0 256L65 260 112 276 195 261 248 268 349 298 471 277 514 253 576 245 616 220 644 222 677 202 713 207 760 188V350H0Z" fill="#787eb8"/>
+  <path d="M0 253Q77 259 113 275T238 296L347 321 497 298 552 286 623 256 665 247 728 224 760 221V365H0Z" fill="#5a669d"/>
+  <path d="M0 282L108 295 198 313 279 324 469 322 760 296V410H0Z" fill="url(#river)"/>
+  <path d="M760 249L708 258 670 276 633 283 602 303 485 323 447 327 591 330 627 340 690 351 760 349Z" fill="#444f87"/>
+  <path d="M0 268L96 289 186 320 329 330 394 342 494 352 405 358 273 358 235 365 127 372 0 393Z" fill="#4b5287"/>
+  <path d="M760 292L725 307 649 326 583 349 521 362 390 377 305 385 206 410H760Z" fill="#353d72"/>
+  <path d="M0 309L79 337 118 354 205 378 296 387 356 410H0Z" fill="#2b335a"/>
+  <path d="M450 93q8 -3 14 4 4 -8 13 -9M493 71q7 -3 11 3 5 -6 10 -6M498 111q5 -2 9 2 2 -5 8 -6" stroke="#525082" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <rect width="760" height="410" filter="url(#grain)" opacity=".11"/>
+</svg>

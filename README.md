@@ -2,6 +2,8 @@
 
 **看清页面背后的样式。**
 
+[访问官网与交互演示](https://fluenthaze.github.io/FF-Lens/) · [官网源码](website/)
+
 FF Lens 是一款面向前端开发与界面设计的 Chrome 侧边栏扩展。选中网页元素，即可查看字体、颜色、尺寸、间距与布局，并将计算样式整理成 CSS 或 Tailwind CSS 类名，方便调试、参考与复用。
 
 所有分析均在本地执行，无需账号、后端或 API 密钥，不上传页面数据。
@@ -141,3 +143,9 @@ FF Lens 不使用远程脚本、统计服务或账号系统，不读取输入框
 ## 许可证
 
 [MIT](LICENSE)
+
+## 维护官网
+
+官网是独立的 React、shadcn/ui 和 Tailwind CSS 子项目。在 `website` 目录运行 `pnpm install --frozen-lockfile`、`pnpm run dev`。执行 `pnpm run build` 后发布 `website/dist`，相对资源路径支持部署至 GitHub Pages 项目目录。首次测试先运行 `pnpm exec playwright-core install chromium --no-shell`，再运行 `pnpm test` 检查构建后的演示、下载与主题。
+
+官网提供仓库中已有的 v1.2.2 安装包，不包含后续主分支改动。发布新版本时同步更新 `website/public/downloads`、页面版本及下载测试。
